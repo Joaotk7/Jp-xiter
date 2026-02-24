@@ -1,0 +1,247 @@
+import 'package:flutter/material.dart';
+import 'dart:convert';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() => runApp(PainelUltraApp());
+
+class PainelUltraApp extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Painel Ultra Xitada',
+      debugShowCheckedModeBanner: false,
+      home: LoginPage(),
+    );
+  }
+}
+
+// ====================== LOGIN ======================
+class LoginPage extends StatefulWidget {
+  @override
+  _LoginPageState createState() => _LoginPageState();
+}
+
+class _LoginPageState extends State<LoginPage> {
+  final TextEditingController userCtrl = TextEditingController();
+  final TextEditingController passCtrl = TextEditingController();
+  String erro = '';
+
+  void fazerLogin() {
+    if (userCtrl.text == 'João' && passCtrl.text == 'xit') {
+      Navigator.pushReplacement(
+          context, MaterialPageRoute(builder: (_) => PainelPage()));
+    } else {
+      setState(() => erro = 'Usuário ou senha incorretos!');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black87,
+      body: Center(
+        child: Container(
+          padding: EdgeInsets.all(20),
+          margin: EdgeInsets.all(20),
+          decoration: BoxDecoration(
+              color: Colors.grey[900], borderRadius: BorderRadius.circular(12)),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('Login',
+                  style: TextStyle(
+                      fontSize: 28,
+                      color: Colors.redAccent,
+                      fontWeight: FontWeight.bold)),
+              SizedBox(height: 20),
+              TextField(
+                controller: userCtrl,
+                decoration: InputDecoration(
+                    hintText: 'Usuário',
+                    fillColor: Colors.grey[800],
+                    filled: true),
+                style: TextStyle(color: Colors.white),
+              ),
+              SizedBox(height: 10),
+              TextField(
+                controller: passCtrl,
+                obscureText: true,
+                decoration: InputDecoration(
+                    hintText: 'Senha',
+                    fillColor: Colors.grey[800],
+                    filled: true),
+                style: TextStyle(color: Colors.white),
+              ),
+              SizedBox(height: 10),
+              ElevatedButton(onPressed: fazerLogin, child: Text('Entrar')),
+              SizedBox(height: 10),
+              Text(erro, style: TextStyle(color: Colors.red))
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ====================== PAINEL ======================
+class PainelPage extends StatefulWidget {
+  @override
+  _PainelPageState createState() => _PainelPageState();
+}
+
+class _PainelPageState extends State<PainelPage> {
+  int fps = 300;
+  double sensibilidade = 200.0;
+
+  List<String> funcoes = [
+    "Precisão Absoluta",
+    "Melhorar Ping",
+    "Reduzir Input Lag",
+    "Calibrar Sensibilidade",
+    "Tipo de Mira Precisa",
+    "Ignorar Toques Repetidos",
+    "Sensibilidade Leve",
+    "Zero Delay",
+    "FPS 300",
+    "Velocidade Melhorada do Cursor",
+    "Diminuir Ruído do Toque",
+    "Armas Xitada"
+  ];
+
+  Map<String, bool> funcoesAtivas = {};
+
+  List<Map<String, dynamic>> armas = [
+    {"nome": "MP40", "dano": 200, "precisao": 99, "nivel": 1},
+    {"nome": "SCAR", "dano": 210, "precisao": 99, "nivel": 1},
+    {"nome": "AK", "dano": 220, "precisao": 98, "nivel": 1},
+    {"nome": "M1014", "dano": 230, "precisao": 97, "nivel": 1},
+    {"nome": "AWM", "dano": 300, "precisao": 100, "nivel": 1},
+    {"nome": "FAMAS", "dano": 200, "precisao": 97, "nivel": 1},
+    {"nome": "UMP", "dano": 195, "precisao": 96, "nivel": 1},
+    {"nome": "M14", "dano": 250, "precisao": 98, "nivel": 1},
+    {"nome": "AKM", "dano": 225, "precisao": 97, "nivel": 1},
+    {"nome": "M4A1", "dano": 220, "precisao": 98, "nivel": 1},
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    funcoesAtivas = {for (var f in funcoes) f: false};
+    carregarDados();
+    evolucaoAutomatica();
+  }
+
+  void salvarDados() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('funcoesAtivas', jsonEncode(funcoesAtivas));
+    await prefs.setInt('fps', fps);
+    await prefs.setDouble('sensibilidade', sensibilidade);
+    await prefs.setString('armas', jsonEncode(armas));
+  }
+
+  void carregarDados() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (prefs.containsKey('funcoesAtivas')) {
+      setState(() {
+        funcoesAtivas =
+            Map<String, bool>.from(jsonDecode(prefs.getString('funcoesAtivas')!));
+        fps = prefs.getInt('fps') ?? 300;
+        sensibilidade = prefs.getDouble('sensibilidade') ?? 200.0;
+        if (prefs.containsKey('armas')) {
+          armas =
+              List<Map<String, dynamic>>.from(jsonDecode(prefs.getString('armas')!));
+        }
+      });
+    }
+  }
+
+  void resetarPainel() {
+    setState(() {
+      fps = 300;
+      sensibilidade = 200.0;
+      funcoesAtivas = {for (var f in funcoes) f: false};
+      armas.forEach((a) {
+        a['nivel'] = 1;
+      });
+    });
+    salvarDados();
+  }
+
+  void evolucaoAutomatica() {
+    Future.delayed(Duration(seconds: 10), () {
+      setState(() {
+        armas = armas.map((a) {
+          a['nivel'] += 1;
+          a['dano'] += 5;
+          a['precisao'] = (a['precisao'] + 1).clamp(90, 100);
+          return a;
+        }).toList();
+      });
+      salvarDados();
+      evolucaoAutomatica();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black87,
+      appBar: AppBar(
+        title: Text('Painel Ultra Xitada'),
+        backgroundColor: Colors.redAccent,
+        actions: [
+          IconButton(icon: Icon(Icons.refresh), onPressed: resetarPainel)
+        ],
+      ),
+      body: SingleChildScrollView(
+        padding: EdgeInsets.all(16),
+        child: Column(
+          children: [
+            Text('Funções Ativas',
+                style: TextStyle(fontSize: 22, color: Colors.white)),
+            SizedBox(height: 10),
+            ...funcoes.map((f) => CheckboxListTile(
+                  title: Text(f, style: TextStyle(color: Colors.white)),
+                  value: funcoesAtivas[f],
+                  onChanged: (val) {
+                    setState(() => funcoesAtivas[f] = val!);
+                    salvarDados();
+                  },
+                )),
+            SizedBox(height: 20),
+            Text('FPS: $fps', style: TextStyle(color: Colors.white)),
+            Slider(
+                min: 60,
+                max: 300,
+                divisions: 240,
+                value: fps.toDouble(),
+                onChanged: (val) {
+                  setState(() => fps = val.toInt());
+                  salvarDados();
+                }),
+            Text('Sensibilidade: ${sensibilidade.toStringAsFixed(1)}',
+                style: TextStyle(color: Colors.white)),
+            Slider(
+                min: 50,
+                max: 300,
+                divisions: 250,
+                value: sensibilidade,
+                onChanged: (val) {
+                  setState(() => sensibilidade = val);
+                  salvarDados();
+                }),
+            SizedBox(height: 20),
+            Text('Armas Xitada',
+                style: TextStyle(fontSize: 20, color: Colors.white)),
+            ...armas.map((a) => ListTile(
+                  title: Text('${a['nome']} (Lv ${a['nivel']})'),
+                  subtitle: Text(
+                      'Dano: ${a['dano']} | Precisão: ${a['precisao']}'),
+                )),
+          ],
+        ),
+      ),
+    );
+  }
+}
